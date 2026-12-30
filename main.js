@@ -100,6 +100,8 @@ const DOWNLOAD = {
     epic: { name: "Эпический сундук", table: [230, 560, 930] },
     legendary: { name: "Легендарный сундук", table: [120, 380, 750] },
   };
+  // Те же +10 п.п. на ключ, что и в ChestLoot.kt
+  const KEY_BONUS = 0.10;
   const RARITY = [
     ["ОБЫЧНАЯ", "var(--common)"],
     ["РЕДКАЯ", "var(--blue)"],
@@ -109,9 +111,24 @@ const DOWNLOAD = {
   const ATTRS = ["Сила", "Ловкость", "Восприятие", "Выносливость", "Интеллект", "Харизма"];
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  const odds = (t) => [t[0], t[1] - t[0], t[2] - t[1], 1000 - t[2]].map((v) => v / 10);
+  const odds = (t, type) => {
+    const base = [t[0], t[1] - t[0], t[2] - t[1], 1000 - t[2]].map((v) => v / 10);
+    const bonusIdx = (type === "epic" || type === "legendary") ? 3 : 1;
+    base[bonusIdx] = base[bonusIdx] * (1 - KEY_BONUS) + KEY_BONUS * 100;
+    return base;
+  };
 
   function rollReward(type) {
+    // Бонусный ключ: обычный из common/rare, красный из epic/legendary
+    if (Math.random() < KEY_BONUS) {
+      const red = type === "epic" || type === "legendary";
+      return {
+        r: red ? 3 : 1,
+        title: red ? "Ключ от Красных Врат" : "Ключ от Врат",
+        val: "1 шт.",
+        desc: red ? "Открывает Красные Врата" : "Открывает обычные Врата (E–C ранг)",
+      };
+    }
     const x = Math.floor(Math.random() * 1000);
     const t = CHESTS[type].table;
     const r = x < t[0] ? 0 : x < t[1] ? 1 : x < t[2] ? 2 : 3;
@@ -138,7 +155,7 @@ const DOWNLOAD = {
   let busy = false;
 
   function showOdds() {
-    const o = odds(CHESTS[type].table);
+    const o = odds(CHESTS[type].table, type);
     document.getElementById("odds-title").textContent = CHESTS[type].name;
     o.forEach((v, i) => {
       document.querySelector(`[data-o="${i}"]`).style.width = v + "%";
